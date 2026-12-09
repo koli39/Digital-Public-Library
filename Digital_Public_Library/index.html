@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A community platform to discover, donate and exchange books.">
+  <title>Digital Public Library & Book Exchange</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-icon">📚</span><span>Digital Public Library<small>BOOK EXCHANGE COMMUNITY</small></span></a>
+  <nav id="mainNav" class="hidden">
+    <button class="nav-btn active" data-view="discover">Discover books</button>
+    <button class="nav-btn" data-view="mybooks">My books</button>
+    <button class="nav-btn" data-view="requests">Requests <span id="pendingCount" class="count">0</span></button>
+    <button class="nav-btn nav-add" data-view="add">+ Add a book</button>
+  </nav>
+  <div class="account-area">
+    <span id="userLabel">Not signed in</span>
+    <button id="logoutBtn" class="btn btn-outline hidden">Log out</button>
+  </div>
+</header>
+
+<main>
+  <section id="authView" class="auth-layout">
+    <div class="auth-intro">
+      <span class="eyebrow">READ · SHARE · REPEAT</span>
+      <h1>Every book deserves<br><em>another reader.</em></h1>
+      <p>Discover books in your community, donate books you no longer need, or exchange them with fellow readers.</p>
+      <div class="auth-points"><span>✓ Free book donations</span><span>✓ Community exchanges</span><span>✓ Request and accept system</span></div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button id="showLogin" class="auth-tab selected">Login</button>
+        <button id="showRegister" class="auth-tab">Create account</button>
+      </div>
+      <form id="loginForm" class="auth-form">
+        <h2>Welcome back</h2><p class="muted">Login to continue to your library.</p>
+        <label>Email address<input type="email" name="email" autocomplete="email" required></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" minlength="6" required></label>
+        <button class="btn btn-primary full" type="submit">Login to account</button>
+      </form>
+      <form id="registerForm" class="auth-form hidden">
+        <h2>Create your account</h2><p class="muted">Join the book-sharing community.</p>
+        <label>Full name<input name="full_name" autocomplete="name" maxlength="80" required></label>
+        <label>Email address<input type="email" name="email" autocomplete="email" required></label>
+        <label>Password<input type="password" name="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="btn btn-primary full" type="submit">Register</button>
+        <p class="hint">Use at least 6 characters. You may need to confirm your email before logging in.</p>
+      </form>
+      <p id="authMessage" class="message" role="status"></p>
+    </div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <section class="hero">
+      <div><span class="eyebrow">A COMMUNITY THAT SHARES KNOWLEDGE</span><h1>Find your next read.<br><em>Pass a story on.</em></h1>
+      <p>Browse local listings, request a book, or help another reader by donating or exchanging one.</p>
+      <button class="btn btn-primary" data-view="add">Share a book <span>→</span></button></div>
+      <div class="hero-art" aria-hidden="true">📚</div>
+    </section>
+    <div id="notice" class="notice">Connect your Supabase project to enable shared accounts and listings.</div>
+    <section class="stats">
+      <div><strong id="bookTotal">0</strong><span>Books listed</span></div>
+      <div><strong id="availableTotal">0</strong><span>Available books</span></div>
+      <div><strong id="requestTotal">0</strong><span>Requests</span></div>
+    </section>
+
+    <section id="discover" class="panel">
+      <div class="section-heading"><div><span class="eyebrow">COMMUNITY BOOKSHELF</span><h2>Discover books</h2></div><p>Find a book to request or exchange.</p></div>
+      <div class="filters">
+        <input id="searchInput" placeholder="Search title, author, category or area…" aria-label="Search books">
+        <select id="categoryFilter" aria-label="Filter by category"><option value="">All categories</option><option>Computer Science</option><option>Engineering</option><option>Science</option><option>Business</option><option>Literature</option><option>History</option><option>Other</option></select>
+        <select id="typeFilter" aria-label="Filter by listing type"><option value="">Donate or exchange</option><option value="Donate">Donation</option><option value="Exchange">Exchange</option></select>
+      </div>
+      <div id="bookGrid" class="book-grid"><div class="empty">Loading books…</div></div>
+    </section>
+
+    <section id="mybooks" class="panel hidden">
+      <div class="section-heading"><div><span class="eyebrow">YOUR CONTRIBUTION</span><h2>My book listings</h2></div></div>
+      <div id="myBookGrid" class="book-grid"></div>
+    </section>
+
+    <section id="requests" class="panel hidden">
+      <div class="section-heading"><div><span class="eyebrow">REQUEST MANAGEMENT</span><h2>Book requests</h2></div><p>Accept or decline requests for your books.</p></div>
+      <div class="request-columns">
+        <div><h3>Requests sent</h3><div id="sentRequests" class="request-list"></div></div>
+        <div><h3>Requests received</h3><div id="receivedRequests" class="request-list"></div></div>
+      </div>
+    </section>
+
+    <section id="add" class="panel narrow hidden">
+      <div class="section-heading"><div><span class="eyebrow">SHARE WITH YOUR COMMUNITY</span><h2>Add a book</h2></div></div>
+      <form id="bookForm" class="book-form">
+        <label>What would you like to do?<select name="listing_type" id="listingType" required><option value="Donate">Donate this book</option><option value="Exchange">Exchange this book</option></select></label>
+        <label>Book title<input name="title" maxlength="120" required></label>
+        <label>Author<input name="author" maxlength="100" required></label>
+        <div class="form-row">
+          <label>Category<select name="category" required><option value="">Choose category</option><option>Computer Science</option><option>Engineering</option><option>Science</option><option>Business</option><option>Literature</option><option>History</option><option>Other</option></select></label>
+          <label>Condition<select name="condition" required><option>Like new</option><option>Good</option><option>Used</option></select></label>
+        </div>
+        <label>City / area<input name="area" maxlength="100" placeholder="e.g. Bidar, Karnataka" required></label>
+        <label id="wantedLabel">What book would you like in exchange? (optional)<input name="wanted" maxlength="160" placeholder="e.g. Any programming book"></label>
+        <label>Description<textarea name="description" rows="3" maxlength="600" placeholder="Edition, language or other useful details"></textarea></label>
+        <button class="btn btn-primary full" type="submit">Publish book listing</button>
+      </form>
+    </section>
+  </section>
+</main>
+<footer>Digital Public Library & Book Exchange System <span>·</span> Community Project</footer>
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
